@@ -146,6 +146,13 @@ services:
         }
         NGINX
 
+        # Generate basic auth file for Jaeger
+        printf '%s:%s\n' "$$KEYCLOAK_ADMIN" \
+          "$$(printf '%s' "$$KEYCLOAK_ADMIN_PASSWORD" | openssl passwd -apr1 -stdin)" \
+          > /etc/nginx/.htpasswd
+        chown root:nginx /etc/nginx/.htpasswd
+        chmod 640 /etc/nginx/.htpasswd
+
         # Validate configuration and start Nginx
         nginx -t
         exec nginx -g 'daemon off;'
