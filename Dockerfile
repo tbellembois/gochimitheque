@@ -11,10 +11,6 @@ ARG BuildID
 RUN apt -y update && \
     apt -y install openssl libssl-dev
 
-# Create base directory.
-RUN mkdir -p /home/thbellem/workspace \
-    && ln -s /go /home/thbellem/workspace/workspace_go
-
 # Install Jade.
 RUN go install github.com/Joker/jade/cmd/jade@master
 
@@ -32,6 +28,8 @@ WORKDIR /go/src/github.com/tbellembois/gochimitheque/static/jade
 RUN find . -type f ! -name funcs.go -exec rm {} \;
 
 WORKDIR /go/src/github.com/tbellembois/gochimitheque-wasm
+# Point the local replace directive (absolute host path) to the in-container sources.
+RUN go mod edit -replace github.com/tbellembois/gochimitheque@v0.0.0=../gochimitheque
 RUN GOOS=js GOARCH=wasm go get -v ./... && \
     GOOS=js GOARCH=wasm go build -o wasm
 
@@ -60,7 +58,8 @@ RUN git -c http.sslVerify=false clone https://github.com/tbellembois/chimitheque
     git -c http.sslVerify=false clone https://github.com/tbellembois/chimitheque_types.git && \
     git -c http.sslVerify=false clone https://github.com/tbellembois/chimitheque_traits.git && \
     git -c http.sslVerify=false clone https://github.com/tbellembois/chimitheque_utils.git && \
-    git -c http.sslVerify=false clone https://github.com/tbellembois/chimitheque_pubchem.git
+    git -c http.sslVerify=false clone https://github.com/tbellembois/chimitheque_pubchem.git && \
+    git -c http.sslVerify=false clone https://github.com/tbellembois/chimitheque_defines.git
 
 WORKDIR /go/src/rust/chimitheque_back
 RUN cargo build --release && \
