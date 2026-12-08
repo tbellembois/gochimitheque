@@ -10,6 +10,8 @@ chimitheque_people_keycloak_exporter
 
 *.sql
 
+*.pem
+
 keycloak.json
 
 wasm/wasm*
