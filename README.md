@@ -52,7 +52,6 @@ Here is the list of the major technical changes from the `2.1.0` version:
 - [Docker](https://docs.docker.com/get-docker/) and [docker-compose](https://docs.docker.com/compose/install/)
 - an SMTP server
 - an HTTPS certificate
-- the sqlite command line tool if upgrading an existing installation
 
 # Upgrading from 2.0.*
 
@@ -78,20 +77,29 @@ The exporter will create a `keycloak.json` file. Keep it for later use.
 
 ## Migrate database
 
-1. From your *current* Chimithèque installation (where the `storage.db` file is), retrieve the `sql` files
+1. Retrieve the latest release of the `chimitheque_migrate` binary from <https://github.com/tbellembois/chimitheque_migrate/releases>.
 
+2. Copy the binary in your *current* Chimithèque installation (where the `storage.db` file is).
+
+3. Run the binary:
 ```bash
-wget https://raw.githubusercontent.com/tbellembois/chimitheque_db/refs/heads/main/src/resources/shema.sql
-wget https://raw.githubusercontent.com/tbellembois/chimitheque_db/refs/heads/main/src/resources/migration.sql
+chmod +x chimitheque_migrate
+./chimitheque_migrate storage.db chimitheque.sqlite 2> migration.log
 ```
 
-2. Run the migration script
+This will create a new `chimitheque.sqlite` file (it must not exist yet). Keep it for later. Your `storage.db` file is opened read-only and is not modified.
 
-```bash
-sqlite3 chimitheque.sqlite < shema.sql && sqlite3 chimitheque.sqlite < migration.sql
-```
+The migration converts your data to the rules of the new version and logs every change in `migration.log`, with the table and the id of each row:
+- invalid optional values (numbers out of range, dates before the entry date, invalid colors or CMR codes) are dropped;
+- invalid CAS or CE numbers, hazard or precautionary statements, names... are not copied: the products lose them;
+- the rows identical once cleaned (e.g. the tags `solvent` and ` solvent `) are merged;
+- duplicate entity names get the entity id as suffix (`Lab_4`), duplicate emails the person id as plus address (`user+8@example.com`);
+- empty entity or store location names get their id as name, products without a valid name the name `UNNAMED <id>`;
+- biological products and consumables without a producer reference get the `unknown` reference of the `unknown` producer.
 
-This will create a new `chimitheque.sqlite` file. Keep it for later.
+Check the `ERROR` lines of `migration.log` after the migration.
+
+> The migration stops before creating anything if your database contains invalid emails: they are listed, fix them in your current installation and run the migration again. If anything else goes wrong, the problems are listed and no `chimitheque.sqlite` file is created. Set the `RUST_LOG=debug` environment variable for more details.
 
 # Installation
 
